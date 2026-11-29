@@ -76,11 +76,25 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Generate Frontend Configuration
+        env:
+          CONFIG_FRONTEND_JSON: ${{ secrets.CONFIG_FRONTEND_JSON }}
+          API_BASE_URL_PROD: ${{ vars.API_BASE_URL_PROD || 'https://smogshield-api.onrender.com' }}
+        run: |
+          mkdir -p config
+          if [ -n "$CONFIG_FRONTEND_JSON" ]; then
+            echo "$CONFIG_FRONTEND_JSON" > config/frontend.json
+          else
+            sed -e "s|http://127.0.0.1:8000|${API_BASE_URL_PROD}|g" \
+                -e "s|http://10.0.2.2:8000|${API_BASE_URL_PROD}|g" \
+                config/frontend.example.json > config/frontend.json
+          fi
+
       - name: Analyze Project
         run: flutter analyze --no-fatal-infos lib/
 
       - name: Build Flutter Web (Production)
-        run: flutter build web --release
+        run: flutter build web --release --dart-define-from-file=config/frontend.json
 
       - name: Upload Web Build Artifact
         uses: actions/upload-artifact@v4
@@ -121,6 +135,20 @@ jobs:
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Generate Frontend Configuration
+        env:
+          CONFIG_FRONTEND_JSON: ${{ secrets.CONFIG_FRONTEND_JSON }}
+          API_BASE_URL_PROD: ${{ vars.API_BASE_URL_PROD || 'https://smogshield-api.onrender.com' }}
+        run: |
+          mkdir -p config
+          if [ -n "$CONFIG_FRONTEND_JSON" ]; then
+            echo "$CONFIG_FRONTEND_JSON" > config/frontend.json
+          else
+            sed -e "s|http://127.0.0.1:8000|${API_BASE_URL_PROD}|g" \
+                -e "s|http://10.0.2.2:8000|${API_BASE_URL_PROD}|g" \
+                config/frontend.example.json > config/frontend.json
+          fi
 
       - name: Setup Keystore (if provided in secrets)
         env:
