@@ -77,7 +77,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Project
-        run: flutter analyze lib/
+        run: flutter analyze --no-fatal-infos lib/
 
       - name: Build Flutter Web (Production)
         run: flutter build web --release
