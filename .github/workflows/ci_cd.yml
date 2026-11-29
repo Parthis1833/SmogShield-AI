@@ -150,6 +150,41 @@ jobs:
                 config/frontend.example.json > config/frontend.json
           fi
 
+      - name: Setup Google Services Configuration
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          elif [ ! -f android/app/google-services.json ]; then
+            python3 -c '
+          import json
+          cfg = json.load(open("config/frontend.json"))
+          gs = {
+              "project_info": {
+                  "project_number": cfg.get("FIREBASE_MESSAGING_SENDER_ID", "000000000000"),
+                  "project_id": cfg.get("FIREBASE_PROJECT_ID", "smogshield-placeholder"),
+                  "storage_bucket": cfg.get("FIREBASE_STORAGE_BUCKET", "")
+              },
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": cfg.get("FIREBASE_ANDROID_APP_ID", "1:000000000000:android:0000000000000000"),
+                      "android_client_info": {"package_name": "com.smogshield"}
+                  },
+                  "oauth_client": [],
+                  "api_key": [{"current_key": cfg.get("FIREBASE_ANDROID_API_KEY", "placeholder-api-key")}],
+                  "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+              }],
+              "configuration_version": "1"
+          }
+          with open("android/app/google-services.json", "w") as f:
+              json.dump(gs, f, indent=2)
+          '
+          fi
+
       - name: Setup Keystore (if provided in secrets)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
