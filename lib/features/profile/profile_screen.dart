@@ -830,7 +830,7 @@ class _FamilyMemberFormDialogState extends State<_FamilyMemberFormDialog> {
 
               // Relationship Dropdown
               DropdownButtonFormField<String>(
-                value: _relationships.contains(_relationship) ? _relationship : 'Other',
+                initialValue: _relationships.contains(_relationship) ? _relationship : 'Other',
                 decoration: const InputDecoration(
                   labelText: 'Relationship *',
                   prefixIcon: Icon(Icons.family_restroom),
@@ -867,7 +867,7 @@ class _FamilyMemberFormDialogState extends State<_FamilyMemberFormDialog> {
                   );
 
                   final genderDropdown = DropdownButtonFormField<String>(
-                    value: _gender,
+                    initialValue: _gender,
                     decoration: const InputDecoration(
                       labelText: 'Gender',
                       border: OutlineInputBorder(),
@@ -937,14 +937,14 @@ class _FamilyMemberFormDialogState extends State<_FamilyMemberFormDialog> {
                       title: const Text('Does this person have asthma?'),
                       subtitle: const Text('Enables high-AQI respiratory protection alerts'),
                       value: _hasAsthma,
-                      activeColor: theme.colorScheme.primary,
+                      activeThumbColor: theme.colorScheme.primary,
                       onChanged: (v) => setState(() => _hasAsthma = v),
                     ),
 
                     if (_hasAsthma) ...[
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        value: _severities.contains(_asthmaSeverity) ? _asthmaSeverity : 'Mild',
+                        initialValue: _severities.contains(_asthmaSeverity) ? _asthmaSeverity : 'Mild',
                         decoration: const InputDecoration(
                           labelText: 'Asthma Severity',
                           border: OutlineInputBorder(),
@@ -1115,7 +1115,7 @@ class _PersonalInfoTab extends StatelessWidget {
                   );
 
                   final genderDropdown = DropdownButtonFormField<String>(
-                    value: selectedGender,
+                    initialValue: selectedGender,
                     decoration: const InputDecoration(
                       labelText: 'Gender',
                       border: OutlineInputBorder(),

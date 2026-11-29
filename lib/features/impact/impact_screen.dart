@@ -144,7 +144,7 @@ class _ImpactScreenState extends ConsumerState<ImpactScreen> {
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
-                              value: baseline,
+                              initialValue: baseline,
                               decoration: const InputDecoration(
                                 labelText: 'Compared with',
                               ),
@@ -165,7 +165,7 @@ class _ImpactScreenState extends ConsumerState<ImpactScreen> {
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
-                              value: alternative,
+                              initialValue: alternative,
                               decoration: const InputDecoration(
                                 labelText: 'Travelled by',
                               ),
