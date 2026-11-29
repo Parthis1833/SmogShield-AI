@@ -1,0 +1,27 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment files and credentials - CRITICAL SECURITY
+.env
+.env.*
+!.env.example
+secrets/
+**/secrets/
+credentials/
+**/credentials/
+*.json
+!requirements.txt
+
+# Git and OS artifacts
+.git
+.gitignore
+.DS_Store
+.idea/
+.vscode/

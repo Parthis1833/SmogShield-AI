@@ -1,4 +1,6 @@
 import os
+import json
+import base64
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -23,22 +25,33 @@ class FirebaseService:
         self._in_memory_db: Dict[str, Dict[str, Any]] = {}
 
         configured_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
-        if not configured_path:
-            return
+        configured_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+        configured_b64 = os.getenv("FIREBASE_SERVICE_ACCOUNT_BASE64", "").strip()
 
-        credential_path = Path(configured_path).expanduser()
-        if not credential_path.is_absolute():
-            credential_path = BACKEND_DIR / credential_path
-        if not credential_path.is_file():
-            raise RuntimeError(
-                "The configured Firebase service-account file does not exist."
-            )
+        if not configured_path and not configured_json and not configured_b64:
+            return
 
         try:
             import firebase_admin
             from firebase_admin import credentials
 
-            certificate = credentials.Certificate(str(credential_path))
+            certificate = None
+            if configured_b64:
+                decoded_str = base64.b64decode(configured_b64).decode("utf-8")
+                cert_dict = json.loads(decoded_str)
+                certificate = credentials.Certificate(cert_dict)
+            elif configured_json:
+                cert_dict = json.loads(configured_json)
+                certificate = credentials.Certificate(cert_dict)
+            elif configured_path:
+                credential_path = Path(configured_path).expanduser()
+                if not credential_path.is_absolute():
+                    credential_path = BACKEND_DIR / credential_path
+                if not credential_path.is_file():
+                    raise RuntimeError(
+                        "The configured Firebase service-account file does not exist."
+                    )
+                certificate = credentials.Certificate(str(credential_path))
             configured_project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip()
             certificate_project_id = certificate.project_id
             project_id = configured_project_id or certificate_project_id
