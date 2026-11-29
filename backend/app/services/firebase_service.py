@@ -24,11 +24,11 @@ class FirebaseService:
         self._app = None
         self._in_memory_db: Dict[str, Dict[str, Any]] = {}
 
-        configured_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
-        configured_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
         configured_b64 = os.getenv("FIREBASE_SERVICE_ACCOUNT_BASE64", "").strip()
+        configured_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+        configured_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
 
-        if not configured_path and not configured_json and not configured_b64:
+        if not configured_b64 and not configured_json and not configured_path:
             return
 
         try:
@@ -37,30 +37,42 @@ class FirebaseService:
 
             certificate = None
             if configured_b64:
-                decoded_str = base64.b64decode(configured_b64).decode("utf-8")
-                cert_dict = json.loads(decoded_str)
-                certificate = credentials.Certificate(cert_dict)
+                try:
+                    decoded_str = base64.b64decode(configured_b64).decode("utf-8")
+                    cert_dict = json.loads(decoded_str)
+                    certificate = credentials.Certificate(cert_dict)
+                except Exception as b64_err:
+                    raise RuntimeError(
+                        f"Failed to parse FIREBASE_SERVICE_ACCOUNT_BASE64: {b64_err}"
+                    ) from b64_err
             elif configured_json:
-                cert_dict = json.loads(configured_json)
-                certificate = credentials.Certificate(cert_dict)
+                try:
+                    cert_dict = json.loads(configured_json)
+                    certificate = credentials.Certificate(cert_dict)
+                except Exception as json_err:
+                    raise RuntimeError(
+                        f"Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON: {json_err}"
+                    ) from json_err
             elif configured_path:
                 credential_path = Path(configured_path).expanduser()
                 if not credential_path.is_absolute():
                     credential_path = BACKEND_DIR / credential_path
                 if not credential_path.is_file():
+                    # If running in cloud container where local file is not present, log and continue or raise clear msg
                     raise RuntimeError(
-                        "The configured Firebase service-account file does not exist."
+                        f"The configured Firebase service-account file does not exist at '{credential_path}'."
                     )
                 certificate = credentials.Certificate(str(credential_path))
+
             configured_project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip()
-            certificate_project_id = certificate.project_id
+            certificate_project_id = getattr(certificate, "project_id", None)
             project_id = configured_project_id or certificate_project_id
             if not project_id or (
                 certificate_project_id
                 and project_id != certificate_project_id
             ):
                 raise RuntimeError(
-                    "The configured Firebase project does not match the service account."
+                    f"The configured Firebase project '{project_id}' does not match the service account '{certificate_project_id}'."
                 )
             try:
                 self._app = firebase_admin.get_app()
@@ -83,10 +95,12 @@ class FirebaseService:
             raise RuntimeError(
                 "Firebase Admin SDK is required when service-account credentials are configured."
             ) from error
-        except Exception:
+        except RuntimeError:
+            raise
+        except Exception as error:
             raise RuntimeError(
-                "Firebase Admin SDK could not initialize from the configured service-account file."
-            ) from None
+                f"Firebase Admin SDK could not initialize: {error}"
+            ) from error
 
     def _firestore_client(self):
         if not self.is_configured or self._app is None:
