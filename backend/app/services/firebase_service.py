@@ -28,6 +28,20 @@ class FirebaseService:
         configured_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
         configured_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
 
+        # If base64 content was accidentally placed in FIREBASE_SERVICE_ACCOUNT_PATH or FIREBASE_SERVICE_ACCOUNT_JSON
+        if not configured_b64:
+            if configured_path.startswith("ewog") or configured_path.startswith("eyJ"):
+                configured_b64 = configured_path
+                configured_path = ""
+            elif configured_json.startswith("ewog") or configured_json.startswith("eyJ"):
+                configured_b64 = configured_json
+                configured_json = ""
+
+        # If raw JSON was accidentally placed in FIREBASE_SERVICE_ACCOUNT_PATH
+        if not configured_json and configured_path.startswith("{"):
+            configured_json = configured_path
+            configured_path = ""
+
         if not configured_b64 and not configured_json and not configured_path:
             return
 
